@@ -7,6 +7,7 @@
     <script src="ai.js"></script>
     <script src="api.js"></script>
     <script src="auth.js"></script>
+    <script src="online.js"></script>
     
     <link rel="stylesheet" href="gameOptions.css">
     <link rel="stylesheet" href="board.css">
@@ -220,11 +221,14 @@
             <button class="btn" onclick="openPopup('register')"> 👤 Authenticate </button>
 
             <button class="gbtn hidden" id="end-chain-btn">End turn</button>
-            <button class="gbtn hidden" id="draw-btn" onclick="openPopup('draw')">Draw</button>
+            <button class="gbtn hidden" id="draw-btn" onclick="onlineGame !== null ? onlineDraw() : openPopup('draw')">Draw</button>
             <button class="gbtn hidden" id="resign-btn" onclick="resignGame()">Resign</button>
             <button class="gbtn" id="start-btn" onclick="showPlayButtons()">Start</button>
             <button class="gbtn hidden" id="pvp-btn" onclick="startGame('pvp')">Player vs Player</button>
             <button class="gbtn hidden" id="start-ai-btn" onclick="startGame('ai')">Player vs AI</button>
+            <button class="gbtn hidden" id="online-btn" onclick="startOnlineGame()">Player vs Online</button>
+            <button class="gbtn hidden" id="cancel-online-btn" onclick="cancelOnlineGame()">Cancel</button>
+
         </div>
     </aside>
 

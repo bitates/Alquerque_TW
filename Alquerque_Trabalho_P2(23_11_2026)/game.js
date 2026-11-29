@@ -14,9 +14,9 @@ function openPopup(panel) {
         return;
     }
 
-    document.querySelectorAll("#popup .panel").forEach(p => p.classList.add("hidden"));
+    document.querySelectorAll("#popup .panel").forEach(p => p.style.display = "none");
     const targetPanel = document.getElementById("panel-" + panel);
-    if (targetPanel) targetPanel.classList.remove("hidden");
+    if (targetPanel) targetPanel.style.display = "flex";
     document.getElementById("popup").classList.add("open");
 }
 
@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
         circle.addEventListener("click", (e) => {
             const row = parseInt(circle.getAttribute("data-row"));
             const col = parseInt(circle.getAttribute("data-col"));
-            console.log(`Clicado na posição: (${row}, ${col})`); // Para testares se já funciona!
+            // console.log(`Clicado na posição: (${row}, ${col})`); 
             handleCellClick(row, col);
         });
     });
@@ -93,6 +93,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /*controla as várias opções para um clique da peça(avançar para uma casa, passar a vez, comer outra peça)*/
 function handleCellClick(row, col) {
+
+    if (onlineGame !== null) {
+    if (!gameStarted) return;
+        apiNotify(onlineGame, { row, column: col }).catch(err => logMoveText(`Error: ${err.message}`));
+        return;
+    }
+
     if (!gameStarted) {
         return;
     }
@@ -107,7 +114,7 @@ function handleCellClick(row, col) {
     return;
 }
 
-    // Nenhuma peça selecionada: seleciona se for tua
+    // Nenhuma peça selecionada
     if (!selectedPiece) {
         if (clickedPieceOwner === currentPlayer) {
             selectedPiece = { row, col };
@@ -120,7 +127,7 @@ function handleCellClick(row, col) {
     // Já existe peça selecionada
     if (clickedPieceOwner === currentPlayer) {
         if (chainPiece) {
-            // a meio de uma captura múltipla: clicar na própria peça termina a jogada
+            // a meio de uma captura múltipla, clicar na própria peça termina a jogada
             if (chainPiece.row === row && chainPiece.col === col) {
                 logMoveText(`Jogador ${currentPlayer} terminou a captura.`);
                 endTurn({ offender: currentPlayer, lastPiece: chainPiece });
@@ -421,6 +428,7 @@ function startGame(mode) {
     }
     document.getElementById("pvp-btn").classList.add("hidden");
     document.getElementById("start-ai-btn").classList.add("hidden");
+    document.getElementById("online-btn").classList.add("hidden");
     document.getElementById("draw-btn").classList.remove("hidden");
     document.getElementById("resign-btn").classList.remove("hidden");
     boardState = JSON.parse(JSON.stringify(initialState)); // Reset board state
@@ -493,6 +501,11 @@ function setTime(minutes) {
 
 /*acaba o jogo se um dos jogadores desistir*/
 function resignGame() {
+    if (onlineGame !== null) {
+        apiLeave(onlineGame).catch(err => logMoveText(`Error: ${err.message}`));
+        return;
+    }
+
     const loser = currentPlayer;
     playSound("Audio/DrawResignSFX.mp3");
     endGame(opponentOf(loser), `O Jogador ${loser} desistiu e perdeu o jogo.`);
@@ -587,6 +600,7 @@ function showPlayButtons(){
     document.getElementById("start-btn").classList.add("hidden");
     document.getElementById("pvp-btn").classList.remove("hidden");
     document.getElementById("start-ai-btn").classList.remove("hidden");
+    document.getElementById("online-btn").classList.remove("hidden");
 }
 
 //muda estão dos botoes em açoes durante o jogo

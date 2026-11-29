@@ -30,9 +30,9 @@ async function request(endpoint, payload) {
     return data;
 }
 
-// ------------------ pedidos ------------------
+// PEDIDOS
 
-// register: nick + password. (registo e login)
+// register: nick + password
 async function apiRegister(nick, password) {
     assertString("Username", nick);
     assertString("Password", password);
