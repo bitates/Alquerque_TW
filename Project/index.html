@@ -17,7 +17,7 @@
 
 
 <div class="popup-overlay" id="popup" onclick="closePopup(event)">
-    <div class="popup-content" role="dialog" aria-modal="true">
+    <div class="popup-content" role="dialog">
         <button class="popup-close" onclick="closePopup()">✕</button>
         
         <div id="panel-leaderboard" class="panel">  
@@ -63,6 +63,7 @@
 
 
             <label><input type="checkbox" id="hintsToggle" checked="checked"> Show possible moves</label>
+            <label><input type="checkbox" id="huffHintsToggle" checked="checked" onchange="updateBoardUI()"> Show hints</label>
             <label><input type="checkbox" id="soundToggle" checked="checked"> Sound effects</label>
             <div class="level">
                 <button class="btn-easy" onclick="difficulty(1, 'Easy')">Easy</button> 

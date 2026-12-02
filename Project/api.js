@@ -22,7 +22,8 @@ async function request(endpoint, payload) {
     });
  
     let data = {};
-    try { data = await response.json(); } catch { /* nada = sucesso */ }
+    try { data = await response.json(); } 
+        catch { /* nada = sucesso */ }
  
     if (!response.ok || data.error) {
         throw new Error(data.error || "Error while communicating with the server.");
@@ -71,7 +72,7 @@ function apiDraw(game) {
 function apiNotify(game, position) {
     const {nick, password} = window.currentUser;
     //devolve o erro caso este ocorra
-    return request("notify", {nick, password, game, position}); 
+    return request("notify", {nick, password, game, position});
 }
 
 

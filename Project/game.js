@@ -28,7 +28,24 @@ function closePopup(event) {
 
 document.addEventListener("keydown", e => {
     if (e.key === "Escape") closePopup();
+
+    // Espaço termina a captura em cadeia 
+    if (e.code === "Space" && e.target.tagName !== "INPUT") {
+        e.preventDefault();
+        if (document.activeElement.tagName === "BUTTON") document.activeElement.blur();
+        endChainWithSpace();
+    }
 });
+
+function endChainWithSpace() {
+    if (onlineGame !== null) {
+        if ((onlineChain || onlinePendingMove) && onlineMyTurn) finishOnlineTurn();
+        return;
+    }
+    if (!gameStarted || !chainPiece || (vsAI && currentPlayer === 2)) return;
+    logMoveText(`Jogador ${currentPlayer} terminou a captura.`);
+    endTurn({ offender: currentPlayer, pieces: [{ ...chainPiece }] }); // podia continuar a comer e não comeu
+}
 
 
 // Estado Inicial do Jogo: 5x5
@@ -52,12 +69,12 @@ let boardState = [
 
 //variáveis globais para o jogo
 let currentPlayer = 1;
-let selectedPiece = null; // guarda {row, col} da peça selecionada
+let selectedPiece = null; // guarda row, col da peça selecionada
 let chainPiece = null;
 let chainVisited = []; // casas já ocupadas pela peça durante a captura múltipla
 let gameStarted = false;
 let vsAI = false;
-let huffTarget = null; // { offender, lastPiece } 
+let huffTarget = null; 
 let aiTimeout = null;
 
 //variáveis do timer
@@ -95,26 +112,62 @@ document.addEventListener("DOMContentLoaded", () => {
 async function handleCellClick(row, col) {
 
     if (onlineGame !== null) {
-    if (!gameStarted) return;
+        if (!gameStarted || !onlineMyTurn) return;
+        const owner = boardState[row][col];
 
-    if (boardState[row][col] === currentPlayer && !serverSelected) {
-        selectedPiece = { row, col };
-        updateBoardUI();
+        if (onlinePendingMove) return;
+        if (onlineChain && owner === currentPlayer) return;
+
+        if (owner === currentPlayer) {
+
+            huffTarget = null; // escolheu jogar em vez de soprar
+            updateBoardUI();
+
+            try {
+                await apiNotify(onlineGame, { row, column: col });
+            } catch (err) {
+                logMoveText(`Error: ${err.message}`);
+            }
+            return;
+        }
+
+        if (owner !== 0 && owner !== currentPlayer && !serverSelected) {
+            if (!isHuffable(row, col)) return; // só se podem soprar as peças assinaladas
+            try {
+                await apiNotify(onlineGame, { row, column: col });
+                huffTarget = null;
+            } catch (err) {
+                // o servidor recusou o sopro: deixa de o oferecer e o jogador joga normalmente
+                huffTarget = null;
+                logMoveText(`The server did not accept the huff (${err.message}). Play normally.`);
+            }
+            selectedPiece = null;
+            updateBoardUI();
+            return;
+        }
+
+        if (!selectedPiece) return;
+
+        const from = selectedPiece;
+        const isCapture = isvalidEat(from.row, from.col, row, col);
+        const isStep = !onlineChain && owner === 0 && isvalidMove(from.row, from.col, row, col);
+        if (!isCapture && !isStep) return; 
+
+        try {
+            if (!serverSelected) {
+                await apiNotify(onlineGame, { row: from.row, column: from.col });
+            }
+            // a captura é enviada
+            if (isCapture) await apiNotify(onlineGame, { row, column: col });
+        } catch (err) {
+            logMoveText(`Error: ${err.message}`);
+            return;
+        }
+
+        if (isCapture) onlineCaptureDone(from, { row, col });
+        else stageOnlineMove(from, { row, col });
         return;
     }
-
-    if (!selectedPiece) return;
-
-    try {
-        if (!serverSelected) {
-            await apiNotify(onlineGame, { row: selectedPiece.row, column: selectedPiece.col });
-        }
-        await apiNotify(onlineGame, { row, column: col });
-    } catch (err) {
-        logMoveText(`Error: ${err.message}`);
-    }
-    return;
-}
 
     if (!gameStarted) {
         return;
@@ -146,7 +199,7 @@ async function handleCellClick(row, col) {
             // a meio de uma captura múltipla, clicar na própria peça termina a jogada
             if (chainPiece.row === row && chainPiece.col === col) {
                 logMoveText(`Jogador ${currentPlayer} terminou a captura.`);
-                endTurn({ offender: currentPlayer, lastPiece: chainPiece });
+                endTurn({ offender: currentPlayer, pieces: [{ ...chainPiece }] }); // podia continuar a comer e não comeu
             }
             return; // não pode trocar para outra peça
         }
@@ -184,7 +237,8 @@ async function handleCellClick(row, col) {
     const colDiff = col - selectedPiece.col;
     const isCapture = canEat; // só é captura se foi validado como salto
 
-    const skippedCapture = !isCapture && playerHasCapture();
+    // peças que podiam ter comido (vistas ANTES de mexer): são estas que o adversário pode soprar
+    let huffable = isCapture ? [] : piecesThatCanCapture();
 
     if (isCapture) {
         if (!chainPiece) chainVisited = [{ row: selectedPiece.row, col: selectedPiece.col }];
@@ -221,7 +275,9 @@ async function handleCellClick(row, col) {
     }
 
     // Fim da jogada
-    endTurn(skippedCapture ? { offender: currentPlayer, lastPiece: { row, col } } : null);
+    // se a peça que podia comer foi a que se mexeu, passa a ser soprável na casa nova
+    huffable = huffable.map(p => (p.row === oldRow && p.col === oldCol) ? { row, col } : p);
+    endTurn(huffable.length > 0 ? { offender: currentPlayer, pieces: huffable } : null);
 }
 
 /*Atualiza o counter de peças que cada jogador tem*/
@@ -282,9 +338,7 @@ function updateBoardUI() {
             circle.setAttribute("r", "20"); // raio > 0 para a casa vazia continuar clicável (necessário no online)
         }
 
-        const isLastOfOffender = huffTarget && huffTarget.lastPiece.row === row && huffTarget.lastPiece.col === col;
-
-        if (huffTarget && owner === huffTarget.offender && !isLastOfOffender) {
+        if (isHuffable(row, col) && showHints()) {
             circle.setAttribute("stroke", "#87f10f");
             circle.style.strokeWidth = "5px";
         } else {
@@ -586,11 +640,8 @@ function aiPlay() {
         if (difficultyName === "Easy") {
             huffTarget = null;
         } else {
-            const { row, col } = huffTarget.lastPiece;
-            const candidates = [];
-            for (let r = 0; r < 5; r++)
-                for (let c = 0; c < 5; c++)
-                    if (boardState[r][c] === 1 && !(r === row && c === col)) candidates.push([r, c]);
+            // só pode soprar as peças que podiam ter comido
+            const candidates = huffTarget.pieces.map(p => [p.row, p.col]);
             const [hr, hc] = chooseHuff(boardState, candidates);
             boardState[hr][hc] = 0;
             logMoveText(`A máquina soprou a peça em ${"abcde"[hc]}${hr + 1}.`);
@@ -679,36 +730,39 @@ function canCaptureFrom(row, col) {
 // oooooooooooooooooooooooooooooooooooooo SOPRO ooooooooooooooooooooooooooooooooooooooo
 
 
-// o jogador atual tem alguma captura disponível?
-function playerHasCapture() {
+// peças do jogador atual que podem comer neste momento
+function piecesThatCanCapture() {
+    const pieces = [];
     for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
-            if (boardState[r][c] === currentPlayer && canCaptureFrom(r, c)) return true;
+            if (boardState[r][c] === currentPlayer && canCaptureFrom(r, c)) pieces.push({ row: r, col: c });
         }
     }
-    return false;
+    return pieces;
 }
 
-//começa o sopro e passa a vez se o sopro não acontecer
+// "Show hints" nas settings: avisa nos logs e assinala a verde as peças que se podem soprar
+function showHints() {
+    const toggle = document.getElementById("huffHintsToggle");
+    return !toggle || toggle.checked;
+}
+
+function isHuffable(row, col) {
+    return huffTarget !== null && huffTarget.pieces.some(p => p.row === row && p.col === col);
+}
+
+// começa o sopro: offence = { offender, pieces } e (pieces = as que podiam ter comido e não comeram)
 function startHuff(offence) {
-    // só há sopro se o infrator tiver outra peça além da última movida
-    let others = 0;
-    for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-            const isLast = r === offence.lastPiece.row && c === offence.lastPiece.col;
-            if (boardState[r][c] === offence.offender && !isLast) others++;
-        }
-    }
-    if (others === 0) return;
+    if (offence.pieces.length === 0) return;
 
     huffTarget = offence;
-    logMoveText(`Sopro! O Jogador ${offence.offender} não capturou. Jogador ${currentPlayer}, clique numa peça dele para a remover (exceto a última movida), ou jogue normalmente.`);
+    if (showHints()) logMoveText(`Sopro! O Jogador ${offence.offender} podia ter comido e não comeu. Jogador ${currentPlayer}, clique numa das peças assinaladas para a soprar, ou jogue normalmente.`);
 }
 
 // ao clicar em uma peça em mudo de sopro, retira essa pessa do board
 function handleHuffClick(row, col) {
-    if (row === huffTarget.lastPiece.row && col === huffTarget.lastPiece.col) {
-        logMoveText("Não pode soprar a última peça movida pelo adversário.");
+    if (!isHuffable(row, col)) {
+        logMoveText("Só pode soprar as peças que podiam ter comido.");
         return;
     }
 
