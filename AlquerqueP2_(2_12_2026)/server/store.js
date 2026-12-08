@@ -3,12 +3,22 @@ const crypto = require('crypto');
 
 let dados = { users: {}, rankings: {} };
 
-fs.readFile('dados.json', function(err, data) {
-    if (!err) dados = JSON.parse(data.toString());
-});
+// carregamento síncrono: os pedidos só são aceites depois dos dados estarem prontos
+try {
+    dados = JSON.parse(fs.readFileSync('dados.json').toString());
+} catch (err) {
+    dados = { users: {}, rankings: {} };
+}
+
+if (!dados.users) dados.users = {};
+if (!dados.rankings) dados.rankings = {};
 
 function guardar() {
-    fs.writeFile('dados.json', JSON.stringify(dados), function(err) {});
+    try {
+        fs.writeFileSync('dados.json', JSON.stringify(dados));
+    } catch (err) {
+        console.log(err.message);
+    }
 }
 
 function hash(password) {
