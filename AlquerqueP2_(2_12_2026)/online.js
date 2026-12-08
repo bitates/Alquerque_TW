@@ -248,6 +248,7 @@ function showWinner(winner) {
 
     logMoveText(message);
     document.getElementById("endGameMessage").textContent = message;
+    document.querySelector("#panel-endGame .btn-easy").style.display = "none";
     openPopup("endGame");
 }
 

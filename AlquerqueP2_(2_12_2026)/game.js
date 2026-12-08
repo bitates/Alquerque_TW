@@ -551,6 +551,7 @@ function endGame(winner, customMessage) {
     const message = customMessage || (winner ? `O Jogador ${winner} venceu!` : "Empate!");
     logMoveText(`Jogo terminado! ${message}`);
     document.getElementById("endGameMessage").textContent = message;
+    document.querySelector("#panel-endGame .btn-easy").style.display = "";
     openPopup("endGame");
 }
 

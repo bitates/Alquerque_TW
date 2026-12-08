@@ -21,8 +21,8 @@ async function request(endpoint, payload) {
         body: JSON.stringify(payload)
     });
  
-    let data = {};
-    try { data = await function apiUpdate(game, onMessage, onError) {
+    const data = await response.json(); if (data.error) throw new Error(data.error); return data;}
+    function apiUpdate(game, onMessage, onError) {
     const { nick } = window.currentUser;
     const url = `${SERV_URL}/update?nick=${encodeURIComponent(nick)}&game=${encodeURIComponent(game)}`;
     const eventSource = new EventSource(url);
@@ -37,14 +37,6 @@ async function request(endpoint, payload) {
     return eventSource;
     }
      
-    response.json(); } 
-        catch { /* nada = sucesso */ }
- 
-    if (!response.ok || data.error) {
-        throw new Error(data.error || "Error while communicating with the server.");
-    }
-    return data;
-}
 
 // PEDIDOS
 
