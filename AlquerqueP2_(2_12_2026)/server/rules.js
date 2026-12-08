@@ -73,9 +73,11 @@ module.exports.forward = function(color, initialColor) {
 // movimentos simples da peça em (r, c): casas adjacentes livres, ligadas por uma linha, sem retroceder
 module.exports.steps = function(board, r, c, forward) {
     const list = [];
+    const farRow = forward < 0 ? 0 : SIZE - 1;
     for (let d of DIRECTIONS) {
         const dr = d[0], dc = d[1];
         if (dr !== 0 && dr !== forward) continue;
+        if (r === farRow && dr !== 0) continue;
         const nr = r + dr, nc = c + dc;
         if (inside(nr, nc) && lineExists(r, c, dr, dc) && board[nr][nc] === null)
             list.push({ row: nr, column: nc });
@@ -120,4 +122,4 @@ module.exports.hasAnyMove = function(board, color, forward) {
         }
     }
     return false;
-}
+}⏎     
