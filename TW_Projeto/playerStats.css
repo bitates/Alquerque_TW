@@ -1,9 +1,9 @@
 /* caixa que contem a coluna lateral com o log do jogo */
 .chatSidebar {
-    position: fixed;
-    top: 10px;
-    right: 20px; 
-    width: 450px;
+    order: 3;          /* coluna da direita */
+    width: 24vw;       /* encolhe com a janela */
+    max-width: 450px;
+    flex-shrink: 0;
     height: 85vh;
     z-index: 2;
     margin: 20px;
@@ -51,6 +51,7 @@
     height: 18px;
     border-radius: 50%;
     border: 2px solid #1b1917;
+    flex-shrink: 0;    /* não fica espremida em janelas pequenas */
 }
 
 .player-dot.dark {

@@ -14,10 +14,12 @@ let lastOnlineDrawState = null;
 
 // mostra no ecrã a peça a mover de "from" para "to" (e tira a peça comida, se for captura)
 function previewOnlineMove(from, to, isCapture) {
+    animarMovimento(from, to, boardState[from.row][from.col]);   // a peça desliza no canvas
     boardState[to.row][to.col] = boardState[from.row][from.col];
     boardState[from.row][from.col] = 0;
     if (isCapture) {
-        boardState[(from.row + to.row) / 2][(from.col + to.col) / 2] = 0;
+        const midRow = (from.row + to.row) / 2, midCol = (from.col + to.col) / 2;
+        boardState[midRow][midCol] = 0;
         playSound("Audio/eatPieceSFX.mp3");
     }
     onlineChainBoard = cloneBoard(boardState);
@@ -139,6 +141,7 @@ function handleUpdate(data) {
     const turnChanged = data.turn !== lastTurn;
 
     if (data.pieces && !gameStarted) startOnlineMatch(data, myNick);
+    if (data.pieces && lastServerData) playOpponentSound(lastServerData, data, myNick);
     if (data.pieces) {
         lastServerData = data;
         loadServerBoard(data);
@@ -167,6 +170,27 @@ function handleUpdate(data) {
     }
     if (data.acceptedDraw && data.winner === undefined) {
         showDrawStatus(data.acceptedDraw, myNick);
+    }
+}
+
+// som das jogadas do adversário 
+function playOpponentSound(before, after, myNick) {
+    if (before.turn === myNick) return;
+    const myColor = after.players[myNick];
+    let de = null, para = null;   // peça do adversário que se mexeu
+    for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+            const antes = before.pieces[r][c], depois = after.pieces[r][c];
+            if (antes !== null && antes !== myColor && depois === null) de = { row: r, col: c };
+            if (antes === null && depois !== null && depois !== myColor) para = { row: r, col: c };
+        }
+    }
+    if (de && para) animarMovimento(de, para, opponentOf(onlineMyId));
+    const count = (board, color) => board.flat().filter(p => p === color).length;
+    if (count(after.pieces, myColor) < count(before.pieces, myColor)) {
+        playSound("Audio/eatPieceSFX.mp3");     
+    } else if (JSON.stringify(after.pieces) !== JSON.stringify(before.pieces)) {
+        playSound("Audio/clickSFX.mp3");       
     }
 }
 
@@ -247,6 +271,7 @@ function showWinner(winner) {
     }
 
     logMoveText(message);
+    playSound("Audio/DrawResignSFX.mp3");
     document.getElementById("endGameMessage").textContent = message;
     document.querySelector("#panel-endGame .btn-easy").style.display = "none";
     openPopup("endGame");

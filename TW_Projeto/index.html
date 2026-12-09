@@ -8,6 +8,7 @@
     <script src="api.js"></script>
     <script src="auth.js"></script>
     <script src="online.js"></script>
+    <script src="captura.js"></script>
     
     <link rel="stylesheet" href="gameOptions.css">
     <link rel="stylesheet" href="board.css">
@@ -25,6 +26,11 @@
             <table class="leaderboard">
                 <tr><th>Level</th><th>Human</th><th>AI</th></tr>
                 <tbody id="lb-body"></tbody>
+            </table>
+            <h2>Online</h2>
+            <table class="leaderboard">
+                <tr><th>Player</th><th>Games</th><th>Wins</th></tr>
+                <tbody id="lb-online"></tbody>
             </table>
         </div>
 
@@ -269,9 +275,10 @@
     
     <main class="game-layout">
         <div id="difficulty-box">Difficulty: <span id="difficulty-name">Medium</span></div>
-        <div class="board">
-            <svg viewBox="0 0 400 400"
-                xmlns="http://www.w3.org/2000/svg"
+            <div class="board">
+                <div class="board-area">
+                <canvas id="capture-canvas" width="400" height="400"></canvas>
+                <svg viewBox="0 0 400 400"
                 class="board-grid">
 
                 <!-- Linhas verticais e horizontais-->
@@ -352,6 +359,7 @@
                     <circle cx="375" cy="375" data-row="4" data-col="4"/>
                 </g>
             </svg>
+            </div>
 
         </div>
     </main>

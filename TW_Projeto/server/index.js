@@ -76,14 +76,19 @@ function join(dados, response) {
 
     // junta-se a esse jogo se jja houver alguem a espera
     const id = waiting[dados.group];
+        if (id && dados.nick in games[id].players) {
+        return responder(response, 200, { game: id });
+    }
+
+
     if (id) {
         const jogo = games[id];
         jogo.players[dados.nick] = 'Red';
         jogo.turn = jogo.initial;    // quem criou o jogo
         delete waiting[dados.group];
         enviar(jogo);                // avisa quem já estava à escuta que o jogo começou
-        return responder(response, 200, { game: id });
         contarTempo(jogo);
+        return responder(response, 200, { game: id });
     }
 
     // ninguém a espera, cria um jogo novo; o id é um hashdo nick grupo e hora
@@ -124,7 +129,7 @@ function update(query, request, response) {
     request.on('close', function() { esquecer(jogo, response); });
 
     // se o jogo já tem os dois jogadores, manda logo o estado (depois de acabar este pedido)
-    if (Object.keys(jogo.players).length === 2) {
+    if (jogo.turn !== null) {
         setImmediate(function() { enviar(jogo); });
     }
 }
@@ -258,21 +263,18 @@ function jogar(jogo, p) {
         }
     } else if (rules.igual(p, de)) {
         // a meio de capturas: repetir a última casa termina a jogada
+        jogo.pieces = jogo.temp;   // só agora o tabuleiro muda
         acabarVez(jogo, sel[0], de, true);
         return null;
     }
 
-    // captura: salta por cima de uma peça do adversário (sem repetir casas desta jogada)
-    for (const salto of rules.jumps(jogo.pieces, de.row, de.column, cor, sel)) {
+    // captura: feita numa cópia (jogo.temp); o tabuleiro só muda quando a jogada termina
+    if (sel.length === 1) jogo.temp = rules.copyBoard(jogo.pieces);
+    for (const salto of rules.jumps(jogo.temp, de.row, de.column, cor, sel)) {
         if (salto.row === p.row && salto.column === p.column) {
-            jogo.pieces[salto.midRow][salto.midColumn] = null;
-            rules.mover(jogo.pieces, de, p);
+            jogo.temp[salto.midRow][salto.midColumn] = null;
+            rules.mover(jogo.temp, de, p);
             sel.push(p);
-            // comeu a última peça do adversário: ganha logo, como no game.js
-            const outro = outroJogador(jogo, jogo.turn);
-            if (rules.countPieces(jogo.pieces, jogo.players[outro]) === 0) {
-                terminar(jogo, jogo.turn);
-            }
             return null;
         }
     }

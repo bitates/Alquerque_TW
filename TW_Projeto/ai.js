@@ -283,6 +283,10 @@ let scores = {
     Hard: { human: 0, ai: 0 }
 };
 
+if (typeof(Storage) !== 'undefined' && localStorage.getItem('alquerqueScores') !== null) {
+    scores = JSON.parse(localStorage.getItem('alquerqueScores'));
+}
+
 function saveResult(winner) {
     if (!vsAI || !winner) return;
     if (winner === AI_PLAYER) {
@@ -290,4 +294,5 @@ function saveResult(winner) {
     } else {
         scores[difficultyName].human++;
     }
+    if (typeof(Storage) !== 'undefined') localStorage.setItem('alquerqueScores', JSON.stringify(scores));
 }

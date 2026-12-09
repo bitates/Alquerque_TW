@@ -18,7 +18,10 @@ h1 {
 /* caixa do lado esquerdo do site */
 .leftSidebar {
     margin: 30px;
-    width: 400px;
+    order: 1;          /* coluna da esquerda */
+    width: 22vw;       /* encolhe com a janela */
+    max-width: 400px;
+    flex-shrink: 0;
     height: auto;
     padding: 15px 12px;
     border-radius: 15px;

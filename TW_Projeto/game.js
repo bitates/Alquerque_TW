@@ -123,6 +123,7 @@ async function handleCellClick(row, col) {
             huffTarget = null; // escolheu jogar em vez de soprar
             updateBoardUI();
 
+            playSound("Audio/clickSFX.mp3");
             try {
                 await apiNotify(onlineGame, { row, column: col });
             } catch (err) {
@@ -136,6 +137,7 @@ async function handleCellClick(row, col) {
             try {
                 await apiNotify(onlineGame, { row, column: col });
                 huffTarget = null;
+                playSound("Audio/eatPieceSFX.mp3");
             } catch (err) {
                 // o servidor recusou o sopro: deixa de o oferecer e o jogador joga normalmente
                 huffTarget = null;
@@ -574,6 +576,7 @@ function setTime(minutes) {
 /*acaba o jogo se um dos jogadores desistir*/
 function resignGame() {
     if (onlineGame !== null) {
+        playSound("Audio/DrawResignSFX.mp3");
         apiLeave(onlineGame).catch(err => logMoveText(`Error: ${err.message}`));
         return;
     }
@@ -646,14 +649,26 @@ function aiPlay() {
             const [hr, hc] = chooseHuff(boardState, candidates);
             boardState[hr][hc] = 0;
             logMoveText(`A máquina soprou a peça em ${"abcde"[hc]}${hr + 1}.`);
+            // mostra logo o sopro e só depois faz a jogada
+            huffTarget = null;
+            playSound("Audio/eatPieceSFX.mp3");
+            updatePieceCounts();
+            updateBoardUI();
+            aiTimeout = setTimeout(aiMove, 600);
+            return;
         }
     }
+    aiMove();
+}
 
+/*a jogada da máquina (depois de um eventual sopro)*/
+function aiMove() {
+    if (!gameStarted) return;
     const move = findBestMove(boardState);
     if (!move) return endGame(1);
     logMove(...move.path[0], ...move.path.at(-1), move.captured.length > 0);
     boardState = applyMove(boardState, move, AI_PLAYER);
-    if (move.captured.length > 0 || huffTarget) {
+    if (move.captured.length > 0) {
         playSound("Audio/eatPieceSFX.mp3"); // Altera para o caminho do teu ficheiro de captura
     } else {
         playSound("Audio/clickSFX.mp3");
@@ -821,12 +836,17 @@ function requestDraw() {
 }
 
 
-function showScores() {
+async function showScores() {
     let rows = "";
     for (const level in scores) {
         rows += `<tr><td>${level}</td><td>${scores[level].human}</td><td>${scores[level].ai}</td></tr>`;
     }
     document.getElementById("lb-body").innerHTML = rows;
+
+    const data = await apiRanking();
+    let linhas = "";
+    for (const r of data.ranking) linhas += "<tr><td>" + r.nick + "</td><td>" + r.games + "</td><td>" + r.victories + "</td></tr>";
+    document.getElementById("lb-online").innerHTML = linhas;
 }
 
 
