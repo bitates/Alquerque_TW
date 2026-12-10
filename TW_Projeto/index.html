@@ -18,7 +18,7 @@
 
 
 <div class="popup-overlay" id="popup" onclick="closePopup(event)">
-    <div class="popup-content" role="dialog">
+    <div class="popup-content">
         <button class="popup-close" onclick="closePopup()">✕</button>
         
         <div id="panel-leaderboard" class="panel">  
@@ -184,10 +184,10 @@
                             onclick="setPieceTheme('nature')" title="Turquesa / Laranja"></button>
                 </div>
                 <label class="theme-custom">
-                    Jogador 1 <input type="color" id="p1Color" value="#2c3e50" oninput="setCustomPieceColors()">
+                    Jogador 1 <input type="color" id="p1Color" value="#2c3e50" onchange="setCustomPieceColors()">
                 </label>
                 <label class="theme-custom">
-                    Jogador 2 <input type="color" id="p2Color" value="#e74c3c" oninput="setCustomPieceColors()">
+                    Jogador 2 <input type="color" id="p2Color" value="#e74c3c" onchange="setCustomPieceColors()">
                 </label>
             </div>
 
@@ -268,8 +268,7 @@
         <div class="chatSidebar-header">
             <h1>Log</h1>
         </div>
-        <div class="chatSidebar-text" id="gameText">
-        </div>
+        <div class="chatSidebar-text" id="gameText"></div>
     </aside>
 
     

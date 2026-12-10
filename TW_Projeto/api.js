@@ -4,7 +4,7 @@
 const SERV_URL = "http://twserver.alunos.dcc.fc.up.pt:8132";
 const GROUP_ID = 32; 
 
-window.currentUser = null; // {nick, password}, só depois do login ou do registo
+let currentUser = null;   // {nick, password}, só depois do login ou do registo
 
 // ------------------ auxiliar ------------------
 
@@ -21,22 +21,10 @@ async function request(endpoint, payload) {
         body: JSON.stringify(payload)
     });
  
-    const data = await response.json(); if (data.error) throw new Error(data.error); return data;}
-    function apiUpdate(game, onMessage, onError) {
-    const { nick } = window.currentUser;
-    const url = `${SERV_URL}/update?nick=${encodeURIComponent(nick)}&game=${encodeURIComponent(game)}`;
-    const eventSource = new EventSource(url);
-
-    eventSource.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.error) onError(new Error(data.error));
-        else onMessage(data);
-    };
-
-    eventSource.onerror = onError;
-    return eventSource;
-    }
-     
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    return data;
+}
 
 // PEDIDOS
 
@@ -45,39 +33,38 @@ async function apiRegister(nick, password) {
     assertString("Username", nick);
     assertString("Password", password);
     const data = await request("register", { nick, password });
-    window.currentUser = { nick, password };
+    currentUser = { nick, password };
     return data;
 }
 
 
 async function apiJoin(){
-    if (window.currentUser === null) {
+    if (currentUser === null) {
         throw new Error("Please Login first.");
     }
-    const {nick, password} = window.currentUser;
+    const {nick, password} = currentUser;
     const data = await request("join", {group: GROUP_ID, nick, password});
-    window.currentGame = data.game;
     return data.game;
 }
  
 function apiLeave(game){
-    if (window.currentUser === null) {
+    if (currentUser === null) {
         throw new Error("Please Login first.");
     }
-    const {nick, password} = window.currentUser;
+    const {nick, password} = currentUser;
     return request("leave", {nick, password, game});
 }
 
 function apiDraw(game) {
-    if (window.currentUser === null) {
+    if (currentUser === null) {
         throw new Error("Please Login first.");
     }
-    const {nick, password} = window.currentUser;
+    const {nick, password} = currentUser;
     return request("draw", {nick, password, game});
 }
 
 function apiNotify(game, position) {
-    const {nick, password} = window.currentUser;
+    const {nick, password} = currentUser;
     //devolve o erro caso este ocorra
     return request("notify", {nick, password, game, position});
 }
@@ -90,7 +77,7 @@ function apiRanking() {
 
 // update: 
 function apiUpdate(game, onMessage, onError) {
-    const { nick } = window.currentUser;
+    const { nick } = currentUser;
     const url = `${SERV_URL}/update?nick=${encodeURIComponent(nick)}&game=${encodeURIComponent(game)}`;
     const eventSource = new EventSource(url);
 

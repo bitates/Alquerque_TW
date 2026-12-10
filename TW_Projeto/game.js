@@ -442,7 +442,7 @@ function updateTimerUI() {
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);
         const secs = seconds % 60;
-        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
     };
 
     const timerP1 = document.getElementById("timer-p1");
@@ -473,7 +473,7 @@ function logMove(fromR, fromC, toR, toC, isCapture) {
 function logMoveText(message) {
     const gameText = document.getElementById("gameText");
     if (gameText) {
-        if (gameText.innerHTML.trim() === "") {
+        if (gameText.innerHTML === "") {
             gameText.innerHTML = `${message}`;
         } else {
             gameText.innerHTML += `<br>> ${message}`;
@@ -942,7 +942,7 @@ function setBackground(name) {
 
 // mudar para fundo personalizado
 function setCustomBackground() {
-    const url = document.getElementById("bgUrlInput").value.trim();
+    const url = document.getElementById("bgUrlInput").value;
     if (!url) return;
     playSound("Audio/clickSFX.mp3");
     theme.bg = "custom";

@@ -48,7 +48,7 @@ function register(dados, response) {
 
 // devolve o top 10 do grupo pedido
 function ranking(dados, response) {
-    if (typeof dados.group !== 'number' || dados.group <= 0) {
+    if (typeof dados.group !== 'number' || dados.group <= 0 || dados.group % 1 !== 0) {
         return responder(response, 400, { error: 'Invalid group' });
     }
     responder(response, 200, { ranking: store.getRanking(dados.group) });
@@ -67,7 +67,7 @@ function tabuleiroInicial(cima, baixo) {
 
 // emparelha jogadores, 1 deles espera sempre
 function join(dados, response) {
-    if (typeof dados.nick !== 'string' || typeof dados.password !== 'string' || typeof dados.group !== 'number' || dados.group <= 0) {
+    if (typeof dados.nick !== 'string' || typeof dados.password !== 'string' || typeof dados.group !== 'number' || dados.group <= 0 || dados.group % 1 !== 0) {
         return responder(response, 400, { error: 'Invalid arguments' });
     }
     if (!store.checkUser(dados.nick, dados.password)) {

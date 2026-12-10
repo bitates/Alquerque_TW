@@ -99,13 +99,20 @@ function findOnlineHuffable(before, after) {
             if (before[r][c] === 0 && after[r][c] === opp) to = { row: r, col: c };
         }
     }
-    if (from && to) pieces = pieces.map(p => (p.row === from.row && p.col === from.col) ? to : p);
+    if (from && to) {
+        for (const p of pieces) {
+            if (p.row === from.row && p.col === from.col) {
+                p.row = to.row;
+                p.col = to.col;
+            }
+        }
+    }
     return pieces;
 }
 
 
 async function startOnlineGame() {
-    if (window.currentUser === null) {
+    if (currentUser === null) {
          document.getElementById("login-status").textContent = "Please log in first.";
         openPopup("register");
         return;
@@ -122,10 +129,10 @@ async function startOnlineGame() {
     
 
 
-    document.getElementById("pvp-btn").classList.add("hidden");
-    document.getElementById("start-ai-btn").classList.add("hidden");
-    document.getElementById("online-btn").classList.add("hidden");
-    document.getElementById("cancel-online-btn").classList.remove("hidden");
+    document.getElementById("pvp-btn").className = "gbtn hidden";
+    document.getElementById("start-ai-btn").className = "gbtn hidden";
+    document.getElementById("online-btn").className = "gbtn hidden";
+    document.getElementById("cancel-online-btn").className = "gbtn";
 
     document.getElementById("gameText").textContent = "";
     logMoveText("Waiting for an opponent...");
@@ -137,7 +144,7 @@ async function startOnlineGame() {
 function handleUpdate(data) {
     console.log("update:", data);
 
-    const myNick = window.currentUser.nick;
+    const myNick = currentUser.nick;
     const turnChanged = data.turn !== lastTurn;
 
     if (data.pieces && !gameStarted) startOnlineMatch(data, myNick);
@@ -186,7 +193,15 @@ function playOpponentSound(before, after, myNick) {
         }
     }
     if (de && para) animarMovimento(de, para, opponentOf(onlineMyId));
-    const count = (board, color) => board.flat().filter(p => p === color).length;
+    function count(board, color) {
+        let n = 0;
+        for (const linha of board) {
+            for (const p of linha) {
+                if (p === color) n++;
+            }
+        }
+        return n;
+    }
     if (count(after.pieces, myColor) < count(before.pieces, myColor)) {
         playSound("Audio/eatPieceSFX.mp3");     
     } else if (JSON.stringify(after.pieces) !== JSON.stringify(before.pieces)) {
@@ -198,19 +213,20 @@ function startOnlineMatch(data, myNick) {
     gameStarted = true;
     resetOnlineChain();
 
-    const allNicks = Object.keys(data.players);
-    const opponent = allNicks.find(nick => nick !== myNick);
-    logMoveText(`Opponent found: ${opponent}`);
-    // se as minhas peças começam em cima, sou o "jogador 2" localmente (avança para baixo) e o tabuleiro roda
+    let opponent = null;
+    for (const nick in data.players) {
+        if (nick !== myNick) opponent = nick;
+    }
+    logMoveText("Opponent found: " + opponent);
     const myAtTop = data.pieces[0][0] === data.players[myNick];
     onlineMyId = myAtTop ? 2 : 1;
-    document.querySelector(".board-grid").classList.toggle("rotated", myAtTop);
+    document.querySelector(".board-grid").setAttribute("class", myAtTop ? "board-grid rotated" : "board-grid");
     setPlayerNames(onlineMyId === 1 ? myNick + " (you)" : opponent,
                    onlineMyId === 2 ? myNick + " (you)" : opponent);
-    document.getElementById("cancel-online-btn").classList.add("hidden");
+    document.getElementById("cancel-online-btn").className = "gbtn hidden";
     animatePiecesToPosition(); 
-    document.getElementById("draw-btn").classList.remove("hidden");
-    document.getElementById("resign-btn").classList.remove("hidden");
+    document.getElementById("draw-btn").className = "gbtn";
+    document.getElementById("resign-btn").className = "gbtn";
     startOnlineTimer();
 }
 
@@ -249,8 +265,8 @@ function showTurn(isMyTurn) {
     onlineMyTurn = isMyTurn;
     const activeId = isMyTurn ? onlineMyId : opponentOf(onlineMyId);
     // usa o id real do jogador ativo (1 ou 2), não "eu" vs "adversário"
-    document.getElementById("player1-card").classList.toggle("active", activeId === 1);
-    document.getElementById("player2-card").classList.toggle("active", activeId === 2);
+    document.getElementById("player1-card").className = activeId === 1 ? "player-card active" : "player-card";
+    document.getElementById("player2-card").className = activeId === 2 ? "player-card active" : "player-card";
     const indicator = document.getElementById("turn-indicator");
     if (isMyTurn) {
         indicator.textContent = "Your turn";
@@ -262,7 +278,7 @@ function showTurn(isMyTurn) {
 function showWinner(winner) {
     let message;
 
-    if (winner === window.currentUser.nick) {
+    if (winner === currentUser.nick) {
         message = "You won!";
     } else if (winner) {
         message = `You lost! Winner: ${winner}`;
@@ -278,7 +294,7 @@ function showWinner(winner) {
 }
 
 function handleOnlineError(err) {
-    console.error(err);
+    console.log(err);
     if (err instanceof Error) logMoveText(`Error: ${err.message}`);
 }
 
@@ -318,21 +334,21 @@ function closeOnlineGame() {
     huffTarget = null;
     lastServerData = null;
     resetOnlineChain();
-    document.querySelector(".board-grid").classList.remove("rotated");
+    document.querySelector(".board-grid").setAttribute("class", "board-grid");
     onlineMyId = 1;
     setPlayerNames("Player 1", "Player 2");
-    document.getElementById("draw-btn").classList.add("hidden");
-    document.getElementById("resign-btn").classList.add("hidden");
+    document.getElementById("draw-btn").className = "gbtn hidden";
+    document.getElementById("resign-btn").className = "gbtn hidden";
     if (onlineSource) onlineSource.close();
     onlineSource = null;
     onlineGame = null;
-    document.getElementById("cancel-online-btn").classList.add("hidden");
-    document.getElementById("start-btn").classList.remove("hidden");
+    document.getElementById("cancel-online-btn").className = "gbtn hidden";
+    document.getElementById("start-btn").className = "gbtn";
     serverSelected = null;
 }
 
 function loadServerBoard(data) {
-    const myColor = data.players[window.currentUser.nick];
+    const myColor = data.players[currentUser.nick];
     
     for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
@@ -347,7 +363,7 @@ function loadServerBoard(data) {
 
     // no 1º update do meu turno, o "selected" ainda é resto da jogada do adversário -> ignora.
     // a partir daí confia no servidor (inclui a casa onde a peça caiu numa captura, que ainda aparece vazia)
-    const myNick = window.currentUser.nick;
+    const myNick = currentUser.nick;
     const turnContinues = data.turn === myNick && lastTurn === myNick;
 
     // a meio de uma captura o servidor ainda manda o tabuleiro antigo: mostra o simulado

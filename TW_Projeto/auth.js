@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("panel-register").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const nick = document.getElementById("reg-user").value.trim();
+        const nick = document.getElementById("reg-user").value;
         const password = document.getElementById("reg-pass").value;
         try {
             await apiRegister(nick, password);
