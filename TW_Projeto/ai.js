@@ -253,7 +253,7 @@ return bestMoves[Math.floor(Math.random() * bestMoves.length)];
 
 // escolha do Sopro pela IA
 function chooseHuff(board, candidates, depth = aiDepth) {
-if(difficultyName === "Easy") findbestMove(board, 1);
+if(difficultyName === "Easy") findBestMove(board, 1);
 let best = candidates[0];
 let bestScore = -Infinity;
 for (const [r, c] of candidates) {
