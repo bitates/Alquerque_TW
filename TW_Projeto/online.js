@@ -12,7 +12,7 @@ let turnStartBoard = null; // tabuleiro no início do turno, para ver se o adver
 let lastOnlineDrawState = null;
 
 
-// mostra a peça a mover de "from" para "to" (e tira a peça comida, se for captura)
+// Move a peça; Tira a peça comida, se for captura)
 function previewOnlineMove(from, to, isCapture) {
     animarMovimento(from, to, boardState[from.row][from.col]);   // a peça desliza no canvas
     boardState[to.row][to.col] = boardState[from.row][from.col];
