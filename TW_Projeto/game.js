@@ -687,7 +687,7 @@ function showPlayButtons(){
     document.getElementById("online-btn").classList.remove("hidden");
 }
 
-//muda estão dos botoes em açoes durante o jogo
+//muda estado dos botoes em açoes durante o jogo
 function setButtons(state) {
     const show = (id, v) => document.getElementById(id).classList.toggle("hidden", !v);
     show("start-btn",    state === "idle");
@@ -709,7 +709,7 @@ function animatePiecesToPosition() {
         const targetX = 25 + (col * 87.5);
         const targetY = 25 + (row * 87.5);
 
-        // Dispara o slide suave para a posição final do tabuleiro
+        // Slide para posição final do tabuleiro
         setTimeout(() => {
             circle.setAttribute('cx', targetX);
             circle.setAttribute('cy', targetY);
