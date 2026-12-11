@@ -12,7 +12,7 @@ let turnStartBoard = null; // tabuleiro no início do turno, para ver se o adver
 let lastOnlineDrawState = null;
 
 
-// mostra no ecrã a peça a mover de "from" para "to" (e tira a peça comida, se for captura)
+// mostra a peça a mover de "from" para "to" (e tira a peça comida, se for captura)
 function previewOnlineMove(from, to, isCapture) {
     animarMovimento(from, to, boardState[from.row][from.col]);   // a peça desliza no canvas
     boardState[to.row][to.col] = boardState[from.row][from.col];
@@ -43,7 +43,7 @@ function stageOnlineMove(from, to) {
     updateBoardUI();
 }
 
-// Espaço: envia ao servidor o que falta para fechar a jogada
+// Espaço, envia ao servidor o que falta para fechar a jogada
 async function finishOnlineTurn() {
     const target = onlineChain || onlinePendingMove;
     if (!target) return;
@@ -52,7 +52,6 @@ async function finishOnlineTurn() {
         resetOnlineChain();
     } catch (err) {
         logMoveText(`Error: ${err.message}`);
-        // jogada recusada: volta a mostrar o tabuleiro do servidor
         resetOnlineChain();
         if (lastServerData) loadServerBoard(lastServerData);
     }
@@ -133,6 +132,7 @@ async function startOnlineGame() {
     document.getElementById("start-ai-btn").className = "gbtn hidden";
     document.getElementById("online-btn").className = "gbtn hidden";
     document.getElementById("cancel-online-btn").className = "gbtn";
+    showOnlineHint(true);
 
     document.getElementById("gameText").textContent = "";
     logMoveText("Waiting for an opponent...");
@@ -255,7 +255,7 @@ function startOnlineTimer() {
     }, 1000);
 }
 
-// mete os nomes nos cards (card 1 = peças id 1, card 2 = peças id 2)
+// mete os nomes (card 1 = peças id 1, card 2 = peças id 2)
 function setPlayerNames(name1, name2) {
     document.querySelector("#player1-card .player-name").textContent = name1;
     document.querySelector("#player2-card .player-name").textContent = name2;
@@ -264,7 +264,7 @@ function setPlayerNames(name1, name2) {
 function showTurn(isMyTurn) {
     onlineMyTurn = isMyTurn;
     const activeId = isMyTurn ? onlineMyId : opponentOf(onlineMyId);
-    // usa o id real do jogador ativo (1 ou 2), não "eu" vs "adversário"
+    // usa o id real do jogador ativo (1 ou 2)
     document.getElementById("player1-card").className = activeId === 1 ? "player-card active" : "player-card";
     document.getElementById("player2-card").className = activeId === 2 ? "player-card active" : "player-card";
     const indicator = document.getElementById("turn-indicator");
@@ -323,8 +323,16 @@ function respondToOnlineDraw(accepted) {
     }
 }
 
+// no online, a caixa da dificuldade mostra como terminar a jogada (Espaço)
+function showOnlineHint(online) {
+    document.getElementById("difficulty-box").className = "";
+    document.getElementById("difficulty-label").className = online ? "hidden" : "";
+    document.getElementById("online-hint").className = online ? "" : "hidden";
+}
+
 // fecha o EventSource e repõe os botões
 function closeOnlineGame() {
+    showOnlineHint(false);
     gameStarted = false;
     clearInterval(timerInterval);
     onlineMyTurn = false;
@@ -361,8 +369,6 @@ function loadServerBoard(data) {
     currentPlayer = onlineMyId;
     serverSelected = null;
 
-    // no 1º update do meu turno, o "selected" ainda é resto da jogada do adversário -> ignora.
-    // a partir daí confia no servidor (inclui a casa onde a peça caiu numa captura, que ainda aparece vazia)
     const myNick = currentUser.nick;
     const turnContinues = data.turn === myNick && lastTurn === myNick;
 
@@ -378,7 +384,7 @@ function loadServerBoard(data) {
     }
     lastTurn = data.turn;
 
-    // jogada simples à espera do Espaço: nada selecionado (senão aparecem dicas a partir da peça movida)
+    // jogada simples à espera do Espaço
     selectedPiece = onlinePendingMove ? null : serverSelected;
 
     updateBoardUI();

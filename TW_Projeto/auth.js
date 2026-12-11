@@ -1,4 +1,5 @@
-document.addEventListener("DOMContentLoaded", () => {
+// formulario de login
+window.addEventListener("load", () => {
     const status = document.getElementById("login-status");
 
     document.getElementById("panel-register").addEventListener("submit", async (e) => {
@@ -7,10 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const password = document.getElementById("reg-pass").value;
         try {
             await apiRegister(nick, password);
-            status.textContent = "Successfully authenticated";
+            status.innerHTML = "Successfully authenticated";
             setTimeout(closePopup, 1000);   
         } catch (err) {
-            status.textContent = "Error: " + err.message;
+            status.innerHTML = "Error: " + err.message;
         }
     });
 });

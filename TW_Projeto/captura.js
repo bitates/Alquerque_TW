@@ -1,8 +1,8 @@
-// captura.js - a peça desliza no canvas da casa de origem para a de destino
+// captura.js - animacão peça desliza no canvas numa jogada
 
-// centro da casa no canvas (400x400, como o viewBox do SVG)
+// centro da casa no canvas 400x400
 function centroCasa(row, col) {
-    let x = 25 + col * 87.5;
+    let x = 25 + col * 87.5; //ajustado ao nosso SVG
     let y = 25 + row * 87.5;
     if (onlineMyId === 2) {        // tabuleiro rodado
         x = 400 - x;
@@ -11,7 +11,7 @@ function centroCasa(row, col) {
     return { x: x, y: y };
 }
 
-// desliza a peça de "de" para "para" ({row, col}) em 0,4 segundos
+// desliza a peça de "de" para "para" em 0,4 segundos
 function animarMovimento(de, para, owner) {
     const canvas = document.getElementById("capture-canvas");
     const gc = canvas.getContext("2d");
@@ -26,15 +26,16 @@ function animarMovimento(de, para, owner) {
     function frame(agora) {
         if (inicio === null) inicio = agora;
         const t = (agora - inicio) / 400;  // vai de 0 a 1
-        canvas.width = canvas.width;       // limpa o canvas
+        canvas.width = canvas.width;       // para limpar o canvas
 
-        if (t >= 1) {                      // chegou: volta tudo ao normal
+        if (t >= 1) {  // chegou entao volta tudo ao normal
             circulo.style.visibility = "visible";
             canvas.style.zIndex = 0;
             return;
         }
         gc.beginPath();
         gc.arc(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 20, 0, 2 * Math.PI);
+        // desenha um arco
         gc.fillStyle = owner === 1 ? theme.p1 : theme.p2;
         gc.fill();
         window.requestAnimationFrame(frame);
