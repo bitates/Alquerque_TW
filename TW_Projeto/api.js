@@ -1,12 +1,9 @@
-// api -> comunicação com o servidor
-// subtsituir o server e o test
 
 const SERV_URL = "http://twserver.alunos.dcc.fc.up.pt:8132";
 const GROUP_ID = 32; 
 
-let currentUser = null;   // {nick, password}, só depois do login ou do registo
+let currentUser = null;   // {nick, password}
 
-// ------------------ auxiliar ------------------
 
 function assertString(name, value) {
     if (typeof value !== "string" ||value.length === 0) {
